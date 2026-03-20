@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Product Dashboard</title>
+<style>
+body{
+  font-family: Arial;
+  margin:0;
+  padding:20px;
+  background:#f5f5f5;
+}
+
+h1{
+  text-align:center;
+}
+
+.controls{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  justify-content:center;
+  margin-bottom:20px;
+}
+
+input,select,button{
+  padding:10px;
+}
+
+.products{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+  gap:15px;
+}
+
+.card{
+  background:white;
+  padding:15px;
+  border-radius:10px;
+  box-shadow:0 2px 5px rgba(0,0,0,0.1);
+  text-align:center;
+}
+
+.card img{
+  height:120px;
+  object-fit:contain;
+}
+
+.cart{
+  margin-top:20px;
+  background:white;
+  padding:15px;
+  border-radius:10px;
+}
+
+.loader{
+  text-align:center;
+  font-size:20px;
+}
+</style>
+</head>
+<body>
+
+<h1>🛒 E-Commerce Dashboard</h1>
+
+<div class="controls">
+  <input type="text" id="search" placeholder="Search...">
+  
+  <select id="category">
+    <option value="all">All</option>
+    <option value="men's clothing">Men</option>
+    <option value="women's clothing">Women</option>
+    <option value="electronics">Electronics</option>
+    <option value="jewelery">Jewelry</option>
+  </select>
+
+  <button onclick="sortLowHigh()">Low → High</button>
+  <button onclick="sortHighLow()">High → Low</button>
+</div>
+
+<div id="loader" class="loader">Loading...</div>
+
+<div class="products" id="products"></div>
+
+<div class="cart">
+  <h2>Cart (<span id="count">0</span>)</h2>
+  <ul id="cartItems"></ul>
+  <h3>Total: ₹ <span id="total">0</span></h3>
+</div>
+
+<script>
+let allProducts = [];
+let cart = [];
+
+// FETCH PRODUCTS
+fetch("https://fakestoreapi.com/products")
+.then(res => res.json())
+.then(data => {
+  console.log("API Data:", data);
+  allProducts = data;
+  document.getElementById("loader").style.display = "none";
+  displayProducts(allProducts);
+})
+.catch(err => {
+  console.log("Error:", err);
+  document.getElementById("loader").innerText = "Failed to load";
+});
+
+// DISPLAY PRODUCTS
+function displayProducts(products){
+  let container = document.getElementById("products");
+  container.innerHTML = "";
+
+  products.map(p => {
+    container.innerHTML += `
+      <div class="card">
+        <img src="${p.image}">
+        <h4>${p.title.substring(0,50)}</h4>
+        <p>₹ ${p.price}</p>
+        <p>${p.category}</p>
+        <p>⭐ ${p.rating.rate}</p>
+        <button onclick='addToCart(${JSON.stringify(p)})'>Add to Cart</button>
+      </div>
+    `;
+  });
+}
+
+// SEARCH
+document.getElementById("search").addEventListener("input", function(){
+  let value = this.value.toLowerCase();
+  console.log("Search:", value);
+
+  let filtered = allProducts.filter(p =>
+    p.title.toLowerCase().includes(value) ||
+    p.category.toLowerCase().includes(value)
+  );
+
+  displayProducts(filtered);
+});
+
+// CATEGORY FILTER
+document.getElementById("category").addEventListener("change", function(){
+  let value = this.value;
+  console.log("Category:", value);
+
+  if(value === "all"){
+    displayProducts(allProducts);
+  } else {
+    let filtered = allProducts.filter(p => p.category === value);
+    displayProducts(filtered);
+  }
+});
+
+// SORTING
+function sortLowHigh(){
+  console.log("Sorting Low to High");
+  let sorted = [...allProducts].sort((a,b)=>a.price-b.price);
+  displayProducts(sorted);
+}
+
+function sortHighLow(){
+  console.log("Sorting High to Low");
+  let sorted = [...allProducts].sort((a,b)=>b.price-a.price);
+  displayProducts(sorted);
+}
+
+// ADD TO CART
+function addToCart(product){
+  console.log("Added:", product.title);
+
+  let item = cart.find(p => p.id === product.id);
+
+  if(item){
+    item.qty++;
+  } else {
+    cart.push({...product, qty:1});
+  }
+
+  updateCart();
+}
+
+// UPDATE CART
+function updateCart(){
+  let list = document.getElementById("cartItems");
+  let count = document.getElementById("count");
+  let total = document.getElementById("total");
+
+  list.innerHTML = "";
+
+  cart.map((item,index)=>{
+    list.innerHTML += `
+      <li>
+        ${item.title} (x${item.qty}) - ₹${item.price * item.qty}
+        <button onclick="removeItem(${index})">❌</button>
+      </li>
+    `;
+  });
+
+  count.innerText = cart.length;
+
+  let totalPrice = cart.reduce((sum,item)=> sum + item.price * item.qty, 0);
+  total.innerText = totalPrice;
+
+  console.log("Cart:", cart);
+  console.log("Total:", totalPrice);
+}
+
+// REMOVE ITEM
+function removeItem(index){
+  console.log("Removed:", cart[index].title);
+  cart.splice(index,1);
+  updateCart();
+}
+
+</script>
+
+</body>
+</html>
